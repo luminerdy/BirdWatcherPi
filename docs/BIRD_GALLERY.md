@@ -6,9 +6,9 @@ The photographs are re-encoded without source metadata. They are examples, not e
 
 ## Feeder and camera setup
 
-![Three views of two seed-filled mesh trays on a pole outside a window, and a camera with a dark hood on a clear suction-cup window platform](images/gallery/feeder-setup.jpg)
+![Collage showing a ceiling-mounted pole with two seed trays and a hooded camera on a clear suction-cup window shelf](images/gallery/feeder-setup.jpg)
 
-The collage shows two stationary mesh seed trays beside the window and the camera on a clear suction-cup platform. A dark hood around the camera may help shield it from light.
+The collage shows a ceiling-mounted pole holding two mesh seed trays beside the window, and a camera in a dark hood on a clear suction-cup window shelf.
 
 ## White-winged Dove
 
