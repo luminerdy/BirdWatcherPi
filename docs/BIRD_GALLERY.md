@@ -1,6 +1,6 @@
 # Bird photo gallery
 
-Eight photographs supplied by the owner. The bird IDs are visual identifications, not results from a validated species classifier.
+Photographs supplied by the owner. The bird IDs are visual identifications, not results from a validated species classifier.
 
 The photographs are re-encoded without source metadata. They are examples, not evidence of identification accuracy.
 
@@ -43,6 +43,10 @@ The collage shows a ceiling-mounted pole holding two mesh seed trays beside the 
 ## Carolina Chickadee
 
 ![Carolina Chickadee at a bird feeder](images/gallery/carolina-chickadee.jpg)
+
+![Two chickadees in flight approaching a seed feeder](images/gallery/chickadees-at-feeder.jpg)
+
+Two chickadees approach the feeder with their wings spread.
 
 
 ## Tufted Titmouse
