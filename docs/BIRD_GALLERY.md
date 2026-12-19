@@ -53,3 +53,6 @@ Two chickadees approach the feeder with their wings spread.
 
 ![Two Tufted Titmice at a bird feeder](images/gallery/tufted-titmouse.jpg)
 
+## Downy Woodpecker
+
+![Downy Woodpecker at a bird feeder](images/gallery/downy-woodpecker.jpg)
