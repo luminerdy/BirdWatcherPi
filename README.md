@@ -107,7 +107,7 @@ A reliable motion-triggered photo recorder is the first useful milestone. Specie
 
 The current CLI provides `doctor`, `snapshot`, `run`, `status`, `events`, and optional `analyze`. Use an isolated virtual environment and the documented commands in [SETUP.md](docs/SETUP.md). Runtime and development version snapshots are supplied in `requirements.txt` and `requirements-dev.txt`. Analysis requires a separately obtained, hash-verified model; no model download happens at capture startup.
 
-Automatic calibration/focus control, correction/reanalysis, validated species models, and a portable unattended installer remain future package work. The current camera adapter preserves existing focus/exposure controls and does not download models. Event folders currently use UTC dates; configurable local date partitioning remains pending.
+Automatic focus calibration, manual focus/exposure control, correction/reanalysis, validated species models, and a portable unattended installer remain future package work. An opt-in recorder-only continuous autofocus control is described in [SETUP.md](docs/SETUP.md); it is disabled by default. The adapter does not download models. Event folders currently use UTC dates; configurable local date partitioning remains pending.
 
 ## Privacy and repository hygiene
 

@@ -4,6 +4,7 @@ Device identifiers are used only to open the camera, never in health metadata.
 """
 
 import fcntl
+import logging
 import os
 import re
 import select
@@ -125,19 +126,38 @@ def validate_output(path):
 
 
 class Camera:
-    def __init__(self, config):
+    def __init__(self, config, *, recording=False, cancelled=None):
         self.config = config
+        self.recording = recording
+        self.cancelled = cancelled or (lambda: False)
+        self._device_fd = None
+        self._control_process = None
         self.process = None
         self.lock = CameraLock()
         self.buffer = bytearray()
         self.settings = {}
         self._warmed = False
+        self.autofocus_status = "disabled"
 
     def __enter__(self):
         if not shutil.which("ffmpeg"):
             raise CameraError("FFmpeg is required; install the system ffmpeg package")
         device = discover_device(self.config.device)
         self.lock.__enter__()
+        self._device = device
+        capture_device = device
+        if self.recording and self.config.enforce_autofocus:
+            try:
+                self._device_fd = os.open(device, os.O_RDWR | os.O_NONBLOCK | os.O_CLOEXEC)
+                if not self._same_device():
+                    raise OSError("device identity changed")
+                capture_device = f"/proc/self/fd/{self._device_fd}"
+            except OSError:
+                logging.warning("Continuous autofocus unavailable: cannot pin capture device")
+                if self._device_fd is not None:
+                    os.close(self._device_fd)
+                    self._device_fd = None
+                self.autofocus_status = "unavailable"
         args = [
             "ffmpeg",
             "-nostdin",
@@ -153,7 +173,7 @@ class Camera:
             "-video_size",
             f"{self.config.width}x{self.config.height}",
             "-i",
-            device,
+            capture_device,
             "-an",
             "-c:v",
             "copy",
@@ -169,24 +189,115 @@ class Camera:
                 stdout=subprocess.PIPE,
                 stderr=subprocess.DEVNULL,
                 bufsize=0,
+                pass_fds=(self._device_fd,) if self._device_fd is not None else (),
             )
         except OSError:
+            if self._device_fd is not None:
+                os.close(self._device_fd)
+                self._device_fd = None
             self.lock.__exit__(None, None, None)
             raise CameraError("Could not start camera capture") from None
-        self._device = device
         return self
 
     def read(self):
         if self.process is None:
             raise CameraError("Camera is not open")
         if not self._warmed:
-            for _ in range(self.config.warmup_frames):
+            frame = read_stream_frame(self.process, self.buffer, self.config.read_timeout)
+            if self.recording and self.config.enforce_autofocus and self._device_fd is not None:
+                self._enforce_autofocus()
+            for _ in range(max(0, self.config.warmup_frames - 1)):
                 read_stream_frame(self.process, self.buffer, self.config.read_timeout)
             self._warmed = True
-        frame = read_stream_frame(self.process, self.buffer, self.config.read_timeout)
+            if self.config.warmup_frames:
+                frame = read_stream_frame(self.process, self.buffer, self.config.read_timeout)
+        else:
+            frame = read_stream_frame(self.process, self.buffer, self.config.read_timeout)
         if not self.settings:
             self._read_settings(frame)
+        self.settings["autofocus_status"] = self.autofocus_status
         return frame
+
+    def _same_device(self):
+        try:
+            pinned = os.fstat(self._device_fd)
+            path = os.stat(self._device)
+            return (pinned.st_dev, pinned.st_ino, pinned.st_rdev) == (
+                path.st_dev,
+                path.st_ino,
+                path.st_rdev,
+            )
+        except (OSError, TypeError):
+            return False
+
+    def _control(self, option, deadline):
+        remaining = deadline - time.monotonic()
+        if remaining <= 0 or self.cancelled():
+            raise subprocess.TimeoutExpired("v4l2-ctl", 3)
+        proc = subprocess.Popen(
+            ["v4l2-ctl", "-d", f"/proc/self/fd/{self._device_fd}", option],
+            stdout=subprocess.PIPE,
+            stderr=subprocess.DEVNULL,
+            text=True,
+            pass_fds=(self._device_fd,),
+        )
+        self._control_process = proc
+        try:
+            while True:
+                remaining = deadline - time.monotonic()
+                if remaining <= 0 or self.cancelled():
+                    raise subprocess.TimeoutExpired("v4l2-ctl", 3)
+                try:
+                    stdout, _ = proc.communicate(timeout=min(0.1, remaining))
+                    return subprocess.CompletedProcess(proc.args, proc.returncode, stdout, "")
+                except subprocess.TimeoutExpired:
+                    continue
+        finally:
+            if proc.poll() is None:
+                proc.kill()
+                try:
+                    proc.wait(timeout=0.5)
+                except subprocess.TimeoutExpired:
+                    raise CameraError(
+                        "Autofocus child could not be reaped; camera lock retained"
+                    ) from None
+            self._control_process = None
+
+    def _enforce_autofocus(self):
+        self.autofocus_status = "unavailable"
+        if not shutil.which("v4l2-ctl"):
+            logging.warning("Continuous autofocus unavailable: v4l2-ctl missing")
+            return
+        deadline = time.monotonic() + 3
+
+        def control(option):
+            if not self._same_device():
+                raise OSError("capture device identity changed")
+            result = self._control(option, deadline)
+            if not self._same_device():
+                raise OSError("capture device identity changed")
+            return result
+
+        try:
+            listing = control("--list-ctrls")
+            if listing.returncode != 0 or not re.search(
+                r"(?m)^\s*focus_automatic_continuous\b", listing.stdout
+            ):
+                logging.warning("Continuous autofocus unsupported or control list unreadable")
+                return
+            result = control("--set-ctrl=focus_automatic_continuous=1")
+            if result.returncode != 0:
+                logging.warning("Continuous autofocus could not be enabled")
+                return
+            result = control("--get-ctrl=focus_automatic_continuous")
+            if result.returncode == 0 and re.fullmatch(
+                r"\s*focus_automatic_continuous\s*:\s*1\s*", result.stdout
+            ):
+                self.autofocus_status = "on"
+                return
+            logging.warning("Continuous autofocus readback failed or is not enabled")
+        except (OSError, subprocess.TimeoutExpired):
+            logging.warning("Continuous autofocus control failed or timed out")
 
     def _read_settings(self, jpeg):
         import cv2
@@ -217,7 +328,7 @@ class Camera:
             or self.settings["height"] != self.config.height
             or ("fps" in self.settings and abs(self.settings["fps"] - self.config.fps) > 0.1)
         )
-        self.settings["focus_controls_applied"] = False
+        self.settings["focus_controls_applied"] = self.autofocus_status == "on"
 
     def __exit__(self, *args):
         if self.process is not None:
@@ -231,4 +342,9 @@ class Camera:
             if self.process.stdout:
                 self.process.stdout.close()
             self.process = None
+        if self._control_process is not None and self._control_process.poll() is None:
+            raise CameraError("Autofocus child still running; camera lock retained")
+        if self._device_fd is not None:
+            os.close(self._device_fd)
+            self._device_fd = None
         self.lock.__exit__(None, None, None)

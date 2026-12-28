@@ -28,6 +28,7 @@ class CameraConfig:
     warmup_frames: int = 30
     read_timeout: float = 5.0
     focus_auto: bool = True
+    enforce_autofocus: bool = False
     focus_absolute: int | None = None
 
 
