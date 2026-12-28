@@ -30,7 +30,7 @@ Dependency files pin the exercised environment's versions, not signed artifacts 
 
 Choose a new output filename on each snapshot; overwriting is refused. The camera is opened briefly by `doctor` and `snapshot`; stop another capture process first. Device serials and paths are not included in the diagnostic JSON. The adapter requests MJPEG and reports actual decoded dimensions plus negotiated format/rate when `v4l2-ctl` is available.
 
-Focus/exposure controls are **not changed** by this milestone. Review test images from the actual perch distances. Automatic focus sweeps and an annotated region-selection UI remain future tasks; use existing camera settings until those tools are added. Do not interpret a sharp feeder overview as proof that a bird at every distance will be sharp.
+By default focus/exposure controls are not changed. For recording only, `[camera] enforce_autofocus = true` opts in to a best-effort attempt to enable `focus_automatic_continuous` using `v4l2-ctl` after the stream starts, including after reconnect. The utility and a supporting camera are required; failures are logged and capture continues. The `autofocus_status` health setting reports `disabled`, `unavailable`, `on` (successful readback), or `unknown` when reconnecting; readback does not establish image sharpness. Doctor and snapshot do not apply this setting. Manual focus/exposure control, automatic focus sweeps and an annotated region-selection UI remain future tasks. Review test images at the actual perch distances; a sharp feeder overview does not prove a bird at every distance will be sharp.
 
 ## Private configuration
 

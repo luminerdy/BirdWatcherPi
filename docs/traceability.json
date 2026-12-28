@@ -877,7 +877,7 @@
         6,
         8
       ],
-      "gap": "Private reversible focus comparison exists; a complete autofocus baseline plus sweep across discovered supported ranges is not demonstrated by public evidence. Package focus changes are unsupported."
+      "gap": "Private reversible focus comparison exists; a complete autofocus baseline plus sweep across discovered supported ranges is not demonstrated by public evidence. The recorder optionally enables continuous autofocus but does not implement a calibration sweep."
     },
     {
       "id": "BW-CAL-003",
@@ -1107,7 +1107,7 @@
         6,
         8
       ],
-      "gap": "Public focus changes are explicitly rejected and metadata says focus_controls_applied=false. No exposure configuration, range discovery or control application exists; regression verifies honest refusal, not the feature. Private experiments are not integrated configuration support."
+      "gap": "The recorder can optionally enable and verify continuous autofocus where supported, but manual focus, exposure configuration and range discovery remain unimplemented. Private experiments are not integrated calibration support."
     },
     {
       "id": "BW-CAM-006",

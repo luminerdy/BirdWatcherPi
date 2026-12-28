@@ -168,6 +168,14 @@ def run_capture(config, duration=None, camera_factory=None, motion_factory=None)
     def running():
         return not stopped.is_set() and time.monotonic() < deadline
 
+    def mark_reconnecting():
+        health["state"] = "reconnecting"
+        if "capture" in health:
+            health["capture"] = dict(health["capture"])
+            if health["capture"].get("autofocus_status") == "on":
+                health["capture"]["autofocus_status"] = "unknown"
+            health["capture"]["focus_controls_applied"] = False
+
     try:
         # Protect recovery and writes even while the camera is reconnecting.
         with CameraLock(root / ".run.lock"):
@@ -180,12 +188,24 @@ def run_capture(config, duration=None, camera_factory=None, motion_factory=None)
                 with ActionWriter(store) as writer:
                     while running():
                         try:
-                            with camera_factory(config.camera) as camera:
+                            camera_instance = (
+                                Camera(
+                                    config.camera, recording=True, cancelled=lambda: not running()
+                                )
+                                if camera_factory is Camera
+                                else camera_factory(config.camera)
+                            )
+                            with camera_instance as camera:
                                 detector.reset()
                                 last_motion = last_sample = 0
                                 active = ()
                                 while running():
-                                    jpeg = camera.read()
+                                    try:
+                                        jpeg = camera.read()
+                                    except CameraError:
+                                        mark_reconnecting()
+                                        _write_health(root, health)
+                                        raise
                                     now = time.monotonic()
                                     health["frames_received"] += 1
                                     health["state"] = "capturing"
@@ -226,7 +246,7 @@ def run_capture(config, duration=None, camera_factory=None, motion_factory=None)
                             for action in machine.close():
                                 writer.put(replace(action, reason="camera_lost"))
                             machine = EventMachine(config.capture)
-                            health["state"] = "reconnecting"
+                            mark_reconnecting()
                             health["reconnects"] += 1
                             health["last_error"] = "camera_unavailable"
                             _write_health(root, health)
