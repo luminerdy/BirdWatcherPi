@@ -4,7 +4,7 @@ Photographs supplied by the owner. The bird IDs are visual identifications, not 
 
 The photographs are re-encoded without source metadata. They are examples, not evidence of identification accuracy.
 
-Current-feeder update (December 28, 2026): seven owner-supplied photographs replace the White-winged Dove, Northern Cardinal (male and female), House Finch, Carolina Wren, Carolina Chickadee, and Tufted Titmouse images. The feeder setup collage, Blue Jay, chickadees in flight, and Downy Woodpecker photographs are retained from the earlier gallery pending current-feeder replacements.
+Current-feeder update (December 28, 2026): seven owner-supplied photographs replace the White-winged Dove, Northern Cardinal (male and female), House Finch, Carolina Wren, Carolina Chickadee, and Tufted Titmouse images. The feeder setup collage, Blue Jay, and Downy Woodpecker photographs are retained from the earlier gallery pending current-feeder replacements.
 
 [Download the gallery PDF](BIRD_GALLERY.pdf)
 
@@ -47,10 +47,6 @@ The collage shows a ceiling-mounted pole holding two mesh seed trays beside the 
 ## Carolina Chickadee
 
 ![Carolina Chickadee at the current feeder](images/gallery/carolina-chickadee.jpg)
-
-![Two chickadees in flight approaching a seed feeder](images/gallery/chickadees-at-feeder.jpg)
-
-Two chickadees approach the feeder with their wings spread.
 
 
 ## Tufted Titmouse
