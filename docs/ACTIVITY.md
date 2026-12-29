@@ -2,6 +2,12 @@
 
 This optional prototype in [extras/activity](../extras/activity) runs independently of capture. It is a supplement to the recorder specification and the implementation plan. Related work includes #4, #5, #6, #7 and #8. This is not a claim that those issues are closed.
 
+## Opening visit photos
+
+Go to /gallery for the latest indexed photos or select a species on /activity to see its visit cards. Select a thumbnail to open the original JPEG. All frames lists the available indexed detections for that visit and label, not every frame from the recording. Use the date tabs for prior days. Visit photos do not need to pass the separate evening keeper filter.
+
+The view resolves indexed IDs against completed local events and approved evening archives. It does not publish new copies or extend photo retention. An expired original can leave a visit in the timeline. Hidden groups and frames marked no bird are excluded. In an existing installation, update the Python files and install Pillow in the web server environment before restarting the web service.
+
 ## Product specification
 
 A person can open the dashboard without sorting photos. Show a date selector, first and last visit, local hourly counts, likely species and their first and last visits, a species filter, a timeline, camera state and index freshness. Keep visits even if no frame qualifies for the gallery. A day may have zero keepers. Avoid inferring feeding, absence, unique individuals or total population from motion events.
@@ -42,7 +48,7 @@ BIRD_REVIEW=/path/to/optional-review-state
 
 Optional BIRD_START is an inclusive ISO date for capture folders and evening result labels. Optional BIRD_GATE is a comma-separated triple of minimum horizontal center, maximum horizontal center and minimum bottom edge in full-resolution pixels. Defaults impose no additional position restriction. The optional review folder may supply review-queue.json, hidden-groups.json, selections.sqlite3 and automatic.json. It is not required for standalone use.
 
-5. Smoke-test before starting the timer. From ~/bird-activity run the following, then open http://127.0.0.1:8787/activity on the Pi. The preview only listens on loopback. The separate private review site can serve activity.render(query) behind its existing host checks. The standalone preview does not serve the private gallery.
+5. Smoke-test before starting the timer. From ~/bird-activity run the following, then open http://127.0.0.1:8787/activity on the Pi. The preview only listens on loopback. For a separate private review site, follow serve.py for the /activity, /gallery, /visit-photo/ and /visit-thumb/ handlers behind existing host checks. Pass keepers=True only if the site also implements /keepers for selected photos.
 
 ```sh
 set -a
