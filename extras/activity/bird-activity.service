@@ -1,0 +1,14 @@
+[Unit]
+Description=BirdWatcher offline visit and species index
+[Service]
+Type=oneshot
+WorkingDirectory=%h/bird-activity
+ExecStart=%h/bird-activity/venv/bin/python worker.py
+Environment=PYTHONPATH=%h/BirdWatcherPi/src
+EnvironmentFile=-%h/bird-activity/activity.env
+Environment=OPENBLAS_NUM_THREADS=1
+Nice=17
+CPUQuota=85%
+IOSchedulingClass=idle
+UMask=0077
+TimeoutStartSec=90min

@@ -1,5 +1,7 @@
 # BirdWatcherPi
 
+See the [optional local species and activity pilot](docs/ACTIVITY.md) for the dashboard, visit rules, setup and validation plan. Species names are provisional.
+
 BirdWatcherPi turns a Raspberry Pi and USB camera into a local-first, motion-triggered bird-feeder photo recorder. It saves photo bursts around activity in configured feeder regions; optional separate-process local analysis can flag bird candidates without filtering capture, though it can compete for system resources. It's experimental, not a validated species identifier or an exhaustive bird census.
 
 Explore the [bird photo gallery](docs/BIRD_GALLERY.md) for eight owner-supplied photographs.
