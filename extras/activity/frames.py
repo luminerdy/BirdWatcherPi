@@ -22,14 +22,15 @@ def visible(state, key):
 
 
 def roots(state):
+    from settings import BASE
+
+    config = BASE / "history-sources.json"
+    sources = json.loads(config.read_text()) if config.exists() else {}
     queue = state / "review-queue.json"
-    if not queue.exists():
-        return []
+    entries = json.loads(queue.read_text())["additional_roots"] if queue.exists() else []
     return [
-        Path(e["path"])
-        for e in reversed(json.loads(queue.read_text())["additional_roots"])
-        if "evening-runs" in Path(e["path"]).parts
-    ]
+        Path(e["path"]) for e in reversed(entries) if Path(e["path"]).name == "candidate-groups"
+    ] + [Path(p) for p in sources.get("archives", [])]
 
 
 def locate(key, row, capture, archives):
@@ -37,7 +38,11 @@ def locate(key, row, capture, archives):
         return None
     group, name = key.split("/")
     day = datetime.fromtimestamp(row["t"], timezone.utc).date().isoformat()
-    for root in [*archives, capture / day]:
+    from settings import BASE
+
+    config = BASE / "history-sources.json"
+    extra = json.loads(config.read_text()).get("captures", []) if config.exists() else []
+    for root in [*archives, capture / day, *(Path(p) / day for p in extra)]:
         folder = root / group
         if not folder.exists():
             continue
@@ -74,6 +79,19 @@ def preview(path, mtime):
 lock = Lock()
 
 
+@lru_cache(maxsize=2)
+def _snapshot(path, version):
+    return json.loads(path.read_text())
+
+
+def snapshot(path):
+    try:
+        stat = path.stat()
+        return _snapshot(path, (stat.st_ino, stat.st_mtime_ns))
+    except FileNotFoundError:
+        return {}
+
+
 def image(path, base, state, capture):
     match = re.fullmatch(r"/visit-(photo|thumb)/([a-f0-9]{32})/([0-9]+[.]jpg)", path)
     if not match:
@@ -83,8 +101,10 @@ def image(path, base, state, capture):
     try:
         if not visible(state, key):
             return None
-        scores = json.loads((base / "scores.json").read_text())
-        rows = scores.get(group, [])
+        scores = snapshot(base / "scores.json")
+        rows = scores.get(group)
+        if rows is None:
+            rows = snapshot(base / "history.json").get("scores", {}).get(group, [])
         row = next((r for r in rows if r["file"] == name), None)
         if not row:
             return None

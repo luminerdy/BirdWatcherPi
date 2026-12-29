@@ -105,7 +105,15 @@ def photos(subset, choice):
 
 
 def render(query, gallery_mode=False, keepers=False):
-    scores = load(BASE / "scores.json", {})
+    history = frames.snapshot(BASE / "history.json")
+    scores = history.get("scores", {}) | frames.snapshot(BASE / "scores.json")
+    progress = ""
+    if history:
+        progress = (
+            escape(history["status"])
+            + f" · {history['remaining']} events and {history['crops']} species crops pending"
+        )
+
     hidden = set(load(STATE / "hidden-groups.json", []))
     excluded = set()
     if (STATE / "selections.sqlite3").exists():
@@ -116,13 +124,23 @@ def render(query, gallery_mode=False, keepers=False):
     days = visits(scores, hidden, excluded, allowed)
     today = local(time.time()).date().isoformat()
     days.setdefault(today, [])
+    for d in history.get("days", []):
+        days.setdefault(d, [])
+    for e in load(STATE / "review-queue.json", {}).get("additional_roots", []):
+        prefix = e.get("date", "")[:10]
+        try:
+            datetime.strptime(prefix, "%Y-%m-%d")
+        except ValueError:
+            continue
+        days.setdefault(prefix, [])
+
     gallery = load(STATE / "automatic.json", {})
 
     params = urllib.parse.parse_qs(query)
     day = params.get("day", [today])[0]
-    if day not in days:
+    if day not in days and day != "all":
         day = today
-    rows = days[day]
+    rows = days[day] if day != "all" else [v for d in sorted(days) for v in days[d]]
     groups = {}
     for row in rows:
         names = sorted(row["names"] - {"Unknown"}) or ["Unknown"]
@@ -144,16 +162,21 @@ def render(query, gallery_mode=False, keepers=False):
     def date_text(d):
         return datetime.fromisoformat(d).strftime("%a, %b %-d")
 
-    nav = "".join(
-        f'<a class="{"on" if d == day else ""}" href="?day={d}">{date_text(d)}</a>'
-        for d in sorted(days, reverse=True)
+    def when(t):
+        return local(t).strftime("%b %-d · %-I:%M %p") if day == "all" else stamp(t)
+
+    params_day = ["all"] + sorted(days, reverse=True)
+    options = "".join(
+        f'<option value="{d}" {"selected" if d == day else ""}>{"All days" if d == "all" else date_text(d)}</option>'
+        for d in params_day
     )
+    nav = f'<a href="?day=all">All days</a><a href="?day={today}">Today</a><form method="get"><select aria-label="Choose day" name="day">{options}</select> <button>Go</button></form>'
     names = ""
     for name, items in sorted(
         groups.items(), key=lambda item: (item[0] == "Unknown", -len(item[1]))
     ):
         url = urllib.parse.urlencode(dict(day=day, bird=name))
-        names += f'<tr><td><a href="?{url}#photos">{escape(name)}</a></td><td>{len(items)}</td><td>{stamp(items[0]["start"])}</td><td>{stamp(items[-1]["start"])}</td></tr>'
+        names += f'<tr><td><a href="?{url}#photos">{escape(name)}</a></td><td>{len(items)}</td><td>{when(items[0]["start"])}</td><td>{when(items[-1]["start"])}</td></tr>'
     health = load(CAPTURE / "health.json", {})
     camera = health.get("state", "unknown")
     if (
@@ -163,7 +186,7 @@ def render(query, gallery_mode=False, keepers=False):
         camera = "status stale"
     updated = (
         local((BASE / "scores.json").stat().st_mtime).strftime("%b %-d, %-I:%M %p")
-        if scores
+        if (BASE / "scores.json").exists()
         else "pending"
     )
     gallery_link = (
@@ -177,14 +200,30 @@ def render(query, gallery_mode=False, keepers=False):
             max(gallery),
         )
         gallery_link += f' <a href="/keepers?day={latest}">Best photos</a>'
-    photo_section = photos(subset, choice)
+    if day == "all":
+        summary = []
+        for d in sorted(days, reverse=True):
+            matches = [v for v in days[d] if not choice or choice in v["names"]]
+            if choice and not matches:
+                continue
+            url = urllib.parse.urlencode(dict(day=d, bird=choice))
+            summary.append(
+                f'<tr><td><a href="?{url}#photos">{date_text(d)}</a></td><td>{len(matches)}</td><td>{stamp(matches[0]["start"]) if matches else "—"}</td><td>{stamp(matches[-1]["start"]) if matches else "—"}</td></tr>'
+            )
+        photo_section = (
+            "<table><tr><th>Open day</th><th>Visits</th><th>First</th><th>Last</th></tr>"
+            + "".join(summary)
+            + "</table>"
+        )
+    else:
+        photo_section = photos(subset, choice)
     if gallery_mode:
         tabs = f'<a href="?day={day}">All birds</a>' + "".join(
             f'<a href="?{urllib.parse.urlencode(dict(day=day, bird=n))}">{escape(n)}</a>'
             for n in sorted(groups)
         )
         photo_section = "<nav>" + tabs + "</nav>" + photo_section
-    photo_panel = f"""<section id="photos"><h2>Visit timeline · {escape(choice or "All birds")}</h2><p>Tap a photo to open the original. Visit photos include frames that did not pass the best-photo filter.</p>{photo_section}</section>
+    photo_panel = f"""<section id="photos"><h2>{"Daily history" if day == "all" else "Visit timeline"} · {escape(choice or "All birds")}</h2><p>Select a date to see visits. Tap a photo to open the original. Visit photos include frames that did not pass the best-photo filter.</p>{photo_section}</section>
 """
     total = len(rows)
     named = sum(1 for n in groups if n != "Unknown" and "uncertain" not in n)
@@ -192,12 +231,12 @@ def render(query, gallery_mode=False, keepers=False):
         """<!doctype html><html lang="en"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>BirdWatcher · Activity</title>
 <style>
 *{box-sizing:border-box}body{margin:auto;padding:3vw;max-width:1060px;background:#f5f5ef;color:#143e34;font:16px/1.5 system-ui}a{color:#145846;text-underline-offset:3px}nav,header,.stats{display:flex;gap:12px;align-items:center;flex-wrap:wrap}header{justify-content:space-between;margin:12px 0 28px}header b{letter-spacing:.13em;font-size:13px}h1{font:clamp(36px,6vw,58px) Georgia;margin:10px 0}nav a,section,.stats div{background:white;border-radius:12px;padding:18px}nav a{padding:8px 14px;text-decoration:none}.on{background:#16483a;color:white}.stats div{flex:1;min-width:110px}.stats strong{font:32px Georgia;display:block}section,.stats,nav{margin:16px 0}h2{font:24px Georgia;margin:0 0 12px}p,small{color:#53675e}table{width:100%;border-collapse:collapse}td,th{text-align:right;padding:10px 3px;border-bottom:1px solid #dee7df}td:first-child,th:first-child{text-align:left}.plot{display:flex;align-items:end;height:146px}.plot div{flex:1;text-align:center;min-width:0;font-size:12px}.plot i{display:block;background:#20755a;margin:0 2px;border-radius:4px 4px 0 0}.plot small{display:block;height:18px;border-top:1px solid #9caf9e}ul{padding:0;columns:2;list-style:none}li{padding:5px 0;break-inside:avoid}time{display:inline-block;width:96px;color:#52635a}footer{font-size:14px}@media(max-width:570px){ul{columns:1}td,th{font-size:13px}section,.stats div{padding:12px}.plot small{font-size:9px}.stats strong{font-size:24px}}
-.photos{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,300px),1fr));gap:16px}.photos img{width:100%;aspect-ratio:16/9;display:block;border-radius:10px;margin-bottom:6px}summary{cursor:pointer}article{max-width:640px;overflow-wrap:anywhere}article nav a{background:#edf2ec} </style>"""
+.photos{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,300px),1fr));gap:16px}.photos img{width:100%;aspect-ratio:16/9;display:block;border-radius:10px;margin-bottom:6px}summary{cursor:pointer}article{max-width:640px;overflow-wrap:anywhere}article nav a{background:#edf2ec} select,button{font:inherit;background:white;color:inherit;border:1px solid #b7cabc;border-radius:9px;padding:7px} </style>"""
         + f"""
 <header><b>BIRDWATCHER</b>{gallery_link}<span>Camera · {escape(camera)}</span></header>
 <h1>{"Visit photos" if gallery_mode else "Feeder activity"}</h1><nav>{nav}</nav>
-<p>Time zone {escape(str(ZONE))} · Last index change {updated} · Partial history · refresh for updates.</p>
-<div class="stats"><div><strong>{total}</strong>Estimated visits</div><div><strong>{named}</strong>Likely species</div><div><strong>{stamp(rows[0]["start"]) if rows else "—"}</strong>First visit</div><div><strong>{stamp(rows[-1]["start"]) if rows else "—"}</strong>Last visit</div></div>
+<p>Time zone {escape(str(ZONE))} · Last index change {updated} · {progress} · Refresh for updates.</p>
+<div class="stats"><div><strong>{total}</strong>Estimated visits</div><div><strong>{named}</strong>Likely species</div><div><strong>{when(rows[0]["start"]) if rows else "—"}</strong>First visit</div><div><strong>{when(rows[-1]["start"]) if rows else "—"}</strong>Last visit</div></div>
 {photo_panel if gallery_mode else ""}
 <section><h2>Visits by hour · {escape(choice or "All birds")}</h2>{f'<a href="?day={day}">Show all birds</a>' if choice else ""}<div class="plot">{bars}</div>
 <small>Visit starts by local hour. Blank hours can include time without camera coverage.</small></section>

@@ -4,9 +4,29 @@ This optional prototype in [extras/activity](../extras/activity) runs independen
 
 ## Opening visit photos
 
-Go to /gallery for the latest indexed photos or select a species on /activity to see its visit cards. Select a thumbnail to open the original JPEG. All frames lists the available indexed detections for that visit and label, not every frame from the recording. Use the date tabs for prior days. Visit photos do not need to pass the separate evening keeper filter.
+Go to /gallery for the latest indexed photos or select a species on /activity to see its visit cards. Select a thumbnail to open the original JPEG. All frames lists the available indexed detections for that visit and label, not every frame from the recording. Use the date selector for prior days or All days for the combined view. Visit photos do not need to pass the separate evening keeper filter.
 
 The view resolves indexed IDs against completed local events and approved evening archives. It does not publish new copies or extend photo retention. An expired original can leave a visit in the timeline. Hidden groups and frames marked no bird are excluded. In an existing installation, update the Python files and install Pillow in the web server environment before restarting the web service.
+
+## Backfilling historical activity
+
+Open /activity?day=all to see the combined hourly distribution and species totals. The daily history links open the selected date. /gallery?day=all also supports filtering the daily list by species. Dates with no indexed visits may include partial capture, negative detections or missing originals. They do not prove there were no birds.
+
+The optional bird-history.service processes prior detections and fills gaps in historical raw footage. It works independently of the recurring live worker. Install the Python files and model environment as below. In the private runtime directory create history-sources.json, for example:
+
+```json
+{
+  "before": "2025-01-01",
+  "archives": ["/path/to/legacy/candidate-groups"],
+  "captures": ["/path/to/old/capture"]
+}
+```
+
+Use absolute, trusted local paths. Use empty arrays if no extra roots are needed. Set before to the earliest raw UTC date covered by the recurring worker. The cutoff applies to raw capture folders. The job also considers existing review-queue.json candidate-groups roots and additional archives with events.jsonl beside each candidate-groups directory. It skips event IDs already in the live cache. Use only compatible BirdWatcher layouts and keep the JSON and history files private.
+
+From the private runtime directory, install bird-history.service in ~/.config/systemd/user/, reload user units, then run `systemctl --user start --no-block bird-history.service`. Monitor the user journal or refresh the dashboard. To resume an interrupted run start the same service again. A separate history.json snapshot stores detections, previous predictions, skipped IDs and remaining work. Live data takes precedence if the same event is later indexed by both jobs. Stop the job before moving that file aside for a clean rebuild.
+
+Archived detections reuse the detector boxes recorded at the time. Complete raw events missing from those records get a sampled full-frame scan because historic feeder positions may differ. The job bypasses the current feeder's location gate and retains minimum size and score checks. Allow for greater uncertainty in earlier results. Incomplete, hidden and removed groups are skipped. Missing frames cannot be reconstructed. The species workload can change as new candidates are found.
 
 ## Product specification
 

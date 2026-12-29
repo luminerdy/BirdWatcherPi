@@ -95,3 +95,26 @@ def test_visit_images(tmp_path, monkeypatch):
         con.execute("create table no_bird (id text)")
         con.execute("insert into no_bird values (?)", (g + "/0.jpg",))
     assert get(url) is None
+
+
+def test_history_union(tmp_path, monkeypatch):
+    import json
+
+    for name in ["BASE", "STATE", "CAPTURE"]:
+        monkeypatch.setattr(a, name, tmp_path)
+    data = dict(
+        days=[a.local(36000).date().isoformat()],
+        scores={"past": event(36000), "duplicate": event(37000)},
+        status="Scanning",
+        remaining=3,
+        crops=2,
+    )
+    (tmp_path / "history.json").write_text(json.dumps(data))
+    (tmp_path / "scores.json").write_text(json.dumps({"duplicate": event(130000)}))
+    page = a.render("day=all")
+    assert (
+        "<strong>2</strong>Estimated visits" in page
+        and "Daily history" in page
+        and "Scanning" in page
+    )
+    assert "Original no longer available" in a.render("day=" + data["days"][0])
