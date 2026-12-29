@@ -1,0 +1,9 @@
+*.onnx
+*.part
+*.env
+*.json
+species.txt
+BirdTrace*.txt
+BirdTrace.md
+venv/
+__pycache__/

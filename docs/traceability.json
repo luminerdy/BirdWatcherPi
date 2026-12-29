@@ -1,7 +1,7 @@
 {
   "schema_version": 1,
   "specification": "docs/SPECIFICATION.md",
-  "spec_sha256": "4f7620101eacb218e5c5d670908efcf6801b4ad68df9dcf41f94868aecbe715e",
+  "spec_sha256": "01db95cc89bcafad2cad15743b8cc5e128e03d6175460eb21437547b0ee213e6",
   "private_evidence": [
     {
       "id": "PRIVATE-FOCUS",

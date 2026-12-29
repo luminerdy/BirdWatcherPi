@@ -1,5 +1,7 @@
 # BirdWatcherPi — Implementation Plan
 
+See the [optional local species and activity pilot](ACTIVITY.md) for the dashboard, visit rules, setup and validation plan. Species names are provisional.
+
 Status: Plan v0.4, aligned with [SPECIFICATION.md](SPECIFICATION.md) v0.4 and the owner's keeper-focused goal. This plan distinguishes implemented source, private deployed automation, and unpassed release gates. Documentation updates do not change the recorder, install services, merge code, or publish private data.
 
 ## 1. Product priority and implementation boundary

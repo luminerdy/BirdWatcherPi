@@ -1,5 +1,7 @@
 # BirdWatcherPi — Product and Engineering Specification
 
+See the [optional local species and activity pilot](ACTIVITY.md) for the dashboard, visit rules, setup and validation plan. Species names are provisional.
+
 Status: Specification v0.5 — stable requirement IDs and checked feature traceability for keeper-focused photography. This separates the public package, private Pi utilities, historical plans, and future work; it does not declare recovery or release gates passed. See [TODO.md](TODO.md), [IMPLEMENTATION_PLAN.md](IMPLEMENTATION_PLAN.md), and [ARCHITECTURE.md](ARCHITECTURE.md).
 
 ## Current recovery and private-review context
