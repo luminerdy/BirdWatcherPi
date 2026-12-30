@@ -69,6 +69,9 @@ def visits(scores, hidden, excluded, allowed):
 
 
 def photos(subset, choice):
+    import library
+
+    saved = library.favorites()
     archives = frames.roots(STATE)
     cards = []
     for visit in reversed(subset):
@@ -95,7 +98,7 @@ def photos(subset, choice):
                 f'<a href="/visit-photo/{k}">Frame {i}</a>' for i, k in enumerate(links, 1)
             )
             cards.append(
-                f'<article><a href="/visit-photo/{cover}"><img loading="lazy" src="/visit-thumb/{cover}" alt="{title}"><b>{title}</b></a><details><summary>All frames ({len(links)})</summary><nav>{more}</nav></details></article>'
+                f'<article><a href="/visit-photo/{cover}"><img loading="lazy" src="/visit-thumb/{cover}" alt="{title}"><b>{title}</b></a>{library.button(cover, saved)}<details><summary>All frames ({len(links)})</summary><nav>{more}</nav></details></article>'
             )
     return (
         '<div class="photos">' + "".join(cards) + "</div>"
@@ -104,7 +107,7 @@ def photos(subset, choice):
     )
 
 
-def render(query, gallery_mode=False, keepers=False):
+def index():
     history = frames.snapshot(BASE / "history.json")
     scores = history.get("scores", {}) | frames.snapshot(BASE / "scores.json")
     progress = ""
@@ -136,6 +139,14 @@ def render(query, gallery_mode=False, keepers=False):
 
     gallery = load(STATE / "automatic.json", {})
 
+    return days, progress, gallery
+
+
+def render(query, gallery_mode=False, keepers=False):
+    import library
+
+    days, progress, gallery = index()
+    today = local(time.time()).date().isoformat()
     params = urllib.parse.parse_qs(query)
     day = params.get("day", [today])[0]
     if day not in days and day != "all":
@@ -231,9 +242,9 @@ def render(query, gallery_mode=False, keepers=False):
         """<!doctype html><html lang="en"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>BirdWatcher · Activity</title>
 <style>
 *{box-sizing:border-box}body{margin:auto;padding:3vw;max-width:1060px;background:#f5f5ef;color:#143e34;font:16px/1.5 system-ui}a{color:#145846;text-underline-offset:3px}nav,header,.stats{display:flex;gap:12px;align-items:center;flex-wrap:wrap}header{justify-content:space-between;margin:12px 0 28px}header b{letter-spacing:.13em;font-size:13px}h1{font:clamp(36px,6vw,58px) Georgia;margin:10px 0}nav a,section,.stats div{background:white;border-radius:12px;padding:18px}nav a{padding:8px 14px;text-decoration:none}.on{background:#16483a;color:white}.stats div{flex:1;min-width:110px}.stats strong{font:32px Georgia;display:block}section,.stats,nav{margin:16px 0}h2{font:24px Georgia;margin:0 0 12px}p,small{color:#53675e}table{width:100%;border-collapse:collapse}td,th{text-align:right;padding:10px 3px;border-bottom:1px solid #dee7df}td:first-child,th:first-child{text-align:left}.plot{display:flex;align-items:end;height:146px}.plot div{flex:1;text-align:center;min-width:0;font-size:12px}.plot i{display:block;background:#20755a;margin:0 2px;border-radius:4px 4px 0 0}.plot small{display:block;height:18px;border-top:1px solid #9caf9e}ul{padding:0;columns:2;list-style:none}li{padding:5px 0;break-inside:avoid}time{display:inline-block;width:96px;color:#52635a}footer{font-size:14px}@media(max-width:570px){ul{columns:1}td,th{font-size:13px}section,.stats div{padding:12px}.plot small{font-size:9px}.stats strong{font-size:24px}}
-.photos{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,300px),1fr));gap:16px}.photos img{width:100%;aspect-ratio:16/9;display:block;border-radius:10px;margin-bottom:6px}summary{cursor:pointer}article{max-width:640px;overflow-wrap:anywhere}article nav a{background:#edf2ec} select,button{font:inherit;background:white;color:inherit;border:1px solid #b7cabc;border-radius:9px;padding:7px} </style>"""
+.photos{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,300px),1fr));gap:16px}.photos img{width:100%;aspect-ratio:16/9;display:block;border-radius:10px;margin-bottom:6px}summary{cursor:pointer}article{max-width:640px;overflow-wrap:anywhere}article nav a{background:#edf2ec} select,button{font:inherit;background:white;color:inherit;border:1px solid #b7cabc;border-radius:9px;padding:7px} button[data-key]{display:block;margin:8px 0;cursor:pointer}button[aria-pressed=true]{background:#f3dec0}</style>"""
         + f"""
-<header><b>BIRDWATCHER</b>{gallery_link}<span>Camera · {escape(camera)}</span></header>
+<header><b>BIRDWATCHER</b>{gallery_link}<a href="/species">Species</a><a href="/favorites">Favorites</a><span>Camera · {escape(camera)}</span></header>
 <h1>{"Visit photos" if gallery_mode else "Feeder activity"}</h1><nav>{nav}</nav>
 <p>Time zone {escape(str(ZONE))} · Last index change {updated} · {progress} · Refresh for updates.</p>
 <div class="stats"><div><strong>{total}</strong>Estimated visits</div><div><strong>{named}</strong>Likely species</div><div><strong>{when(rows[0]["start"]) if rows else "—"}</strong>First visit</div><div><strong>{when(rows[-1]["start"]) if rows else "—"}</strong>Last visit</div></div>
@@ -243,5 +254,5 @@ def render(query, gallery_mode=False, keepers=False):
 <section><h2>Likely visitors</h2><table><thead><tr><th>Filter by species</th><th>Visits</th><th>First</th><th>Last</th></tr></thead><tbody>{names}</tbody></table>
 <p>Names require agreement in two frames of an event. A visit can count toward several species. Unknown includes weak or conflicting evidence.</p></section>
 {"" if gallery_mode else photo_panel}
-<footer>Detections within 30 seconds are grouped together. A visit can include several birds. These counts do not establish feeding or individual identity. Species estimates use <a href="https://huggingface.co/warden123/BirdTrace-FastViT-MA36-10K">BirdTrace FastViT-MA36</a> (CC BY-NC 4.0) on this Pi.</footer></html>"""
+<footer>Detections within 30 seconds are grouped together. A visit can include several birds. These counts do not establish feeding or individual identity. Species estimates use <a href="https://huggingface.co/warden123/BirdTrace-FastViT-MA36-10K">BirdTrace FastViT-MA36</a> (CC BY-NC 4.0) on this Pi.</footer>{library.SCRIPT}</html>"""
     )

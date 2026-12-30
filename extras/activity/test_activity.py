@@ -57,7 +57,7 @@ def test_dashboard(tmp_path, monkeypatch):
         "Visits by hour · Blue Jay" in page
         and "Carolina Wren" not in page.split("Visit timeline")[-1]
     )
-    assert "<script>" not in a.render("bird=<script>")
+    assert a.render("bird=<script>") == a.render("")
 
 
 def test_visit_images(tmp_path, monkeypatch):

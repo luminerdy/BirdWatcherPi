@@ -2,6 +2,14 @@
 
 This optional prototype in [extras/activity](../extras/activity) runs independently of capture. It is a supplement to the recorder specification and the implementation plan. Related work includes #4, #5, #6, #7 and #8. This is not a claim that those issues are closed.
 
+## Species library, trends and albums
+
+Open /species to browse likely species. Each species page shows first and latest indexed sightings, highlight photos, local weekday and hour counts, Monday-based weekly totals, monthly totals and seasonal totals. The library also summarizes all visits, including unknowns. Winter includes December through February and is labeled by the year of January. These are Northern Hemisphere seasons. Counts depend on coverage, and a visit may include several species. A first sighting within seven local calendar days gets a new marker. Fewer than five visits gets a tentative label.
+
+Favorites are shared local bookmarks in favorites.sqlite3, not permanent copies. Use /favorites to download batches of up to 20 available originals. Species downloads include up to 12 highlights, at most one per visit. Unavailable originals may be omitted. Retention still applies. Keep the database and ZIP files private. Use serve.py on loopback or integrate its GET routes and same-origin favorite POST with a trusted private site.
+
+The optional portraits.py job ranks a shortlist of at most 36 frames per species for detail, clipping, size and brightness within the detection. It cannot verify eye focus. Run it once with the same environment as worker.py. Copy bird-portraits.service and bird-portraits.timer into the user systemd unit directory, reload user units and enable the portrait timer with --now for hourly updates. Use the same versions of frames.py and activity.py for the website and background tasks. The model worker does not depend on portrait ranking.
+
 ## Opening visit photos
 
 Go to /gallery for the latest indexed photos or select a species on /activity to see its visit cards. Select a thumbnail to open the original JPEG. All frames lists the available indexed detections for that visit and label, not every frame from the recording. Use the date selector for prior days or All days for the combined view. Visit photos do not need to pass the separate evening keeper filter.
@@ -91,7 +99,7 @@ To pause indexing, disable the timer with --now and stop bird-activity.service. 
 
 ## Validation and remaining work
 
-Run `python3 -m pytest -q extras/activity/test_activity.py` from the checkout with pytest installed. The tests cover agreement, exclusions, multi-species visits, time boundaries, sampling and filtering. A private Pi pilot exercised inference, replay, concurrent recording and the web route. The clean-install recipe, reboot recovery and long-term resource use still need independent verification.
+Run `python3 -m pytest -q extras/activity/test_activity.py extras/activity/test_library.py` from the checkout with pytest installed. The tests cover agreement, exclusions, multi-species visits, time boundaries, sampling and filtering. A private Pi pilot exercised inference, replay, concurrent recording and the web route. The clean-install recipe, reboot recovery and long-term resource use still need independent verification.
 
 1. Validate against held-out local days, including lookalikes, backlighting and empty trays. Report per-species precision, missed visits and unknown rate before promoting estimates to confirmed records.
 2. Compare autofocus and fixed focus under similar light using sharp eyes and usable feather detail per visit. Keep the high-quality gallery independent of the activity index.

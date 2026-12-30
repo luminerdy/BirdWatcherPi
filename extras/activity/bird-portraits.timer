@@ -1,0 +1,7 @@
+[Unit]
+Description=Refresh BirdWatcher species highlights
+[Timer]
+OnBootSec=10min
+OnUnitInactiveSec=1h
+[Install]
+WantedBy=timers.target

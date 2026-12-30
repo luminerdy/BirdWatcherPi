@@ -1,0 +1,12 @@
+[Unit]
+Description=Rank recent BirdWatcher species photographs
+[Service]
+Type=oneshot
+WorkingDirectory=%h/bird-activity
+ExecStart=%h/bird-activity/venv/bin/python portraits.py
+Environment=OPENBLAS_NUM_THREADS=1
+EnvironmentFile=-%h/bird-activity/activity.env
+Nice=18
+CPUQuota=70%
+UMask=0077
+TimeoutStartSec=10min
